@@ -1,6 +1,20 @@
+<img src="docs/icon.svg" width="96" alt="" align="right">
+
 # WP Banner
 
 WordPress plugin for banners drawn from layers that move as the page scrolls, for a sense of depth (the photo at the back, a title in the middle, a transparent cutout of the photo in front). No theme dependency; WPBakery integration is optional. Formerly "WP Layer Motion", then "WP Banner Motion" (both renamed before the first release; the plugin moves their data once and keeps their shortcodes working).
+
+![The scene editor: the layers from back to front, the scene's settings and the preview](docs/screenshot-scene.png)
+
+![An image layer: its picture, the devices it shows on, filters and animations](docs/screenshot-image.png)
+
+![An overlay layer shades the layers under it](docs/screenshot-overlay.png)
+
+![A text layer, written in WordPress's editor](docs/screenshot-text.png)
+
+![A title layer: its text, heading, style and animations](docs/screenshot-title.png)
+
+![Add element: the seven kinds of layers](docs/screenshot-elements.png)
 
 ## Using it
 
@@ -42,6 +56,7 @@ Activate the plugin, open **WP Banner → Add scene**, and add image and title l
 - `includes/class-wpbn-access.php`: WP Banner → Settings: what each role may do (edit, add and clone, delete, put scenes on pages with the WPBakery element or the block); `includes/class-wpbn-icons.php`: the buttons' icons (Font Awesome Free).
 - `includes/class-wpbn-tools.php`: Duplicate (Export and Import were removed).
 - `includes/class-wpbn-block.php`, `assets/js/block.js`: the WP Banner block (plain JavaScript, no build step; rendered by the server).
+- `beacon/`: reports to Relevant (below); the same folder in every plugin, never changed in one of them.
 - `uninstall.php`: deleting the plugin under Plugins removes its scenes, settings and stored state; images stay in the media library.
 - `includes/class-wpbn-palette.php`, `assets/vendor/pickr`: the colour fields, as WP Swiper's: Pickr (MIT) with opacity and a palette of the theme's colours (Woodmart's, theme.json), black, white and greys.
 - `includes/class-wpbn-gradient.php`: an overlay layer's Gradient (behind its switch), as WP Swiper's (stored as `type;where;colour@position;…`, editor in admin.js `gradientField()`): the overlay's fill (its `background`, instead of its colour). Only overlays have one: image and title layers had one until 2026-11-08 (the values saved are kept, not drawn).
@@ -53,6 +68,12 @@ Scenes use the private `wpbn_scene` post type and `_wpbn_scene` post meta. Admin
 
 Development checks: `npm install` once, then `npm test` runs `tests/settings.php` (also run on every push by `.github/workflows/tests.yml`), the browser tests `tests/motion.cjs` (local: `playwright-core` drives the Chrome already installed; set `PHP_BIN` / `BROWSER_BIN` if PHP or Chrome are elsewhere) and `tests/engines.cjs` (the banner in Chromium, Firefox and WebKit; run `npx playwright-core install firefox webkit` once, an engine not installed is skipped). They use isolated stubs and do not access the WordPress database.
 
+## Reports to Relevant
+
+Once a day, and when one of Relevant's plugins is installed, updated, activated, deactivated or deleted, the site tells Relevant AS its address, its WordPress and PHP versions, the plugin's version and the newer one WordPress offers, how many users of each role have access, and the role (never the name) of the user behind the change; also what the plugin says of itself: its description, author, requirements, latest changes and the pictures of its README. This is how Relevant knows where a fix is needed. Relevant can ask the site to report or to update the plugin. Nothing runs on the site's own pages.
+
+See [beacon/README.md](beacon/README.md).
+
 ## Releases
 
-Author: Relevant AS (https://relevant.no/). A release is a `vX.Y.Z` tag: `.github/workflows/release.yml` runs the checks (`tests.yml`), checks that the tag, the `Version:` header and `readme.txt`'s Stable tag match, and publishes `wp-banner.zip` (dev files left out by `.gitattributes`, scripts and styles minified). Sites with the plugin then get the update under Plugins and, once updated, the "What's new" window with the new Changelog entries. Add each version's changes to `readme.txt` before tagging.
+Author: Relevant AS (https://relevant.no/). A release is a `vX.Y.Z` tag: `.github/workflows/release.yml` runs the checks (`tests.yml`), checks that the tag, the `Version:` header and `readme.txt`'s Stable tag match, and publishes `wp-banner.zip` (dev files left out by `.gitattributes`, scripts and styles minified) and `update.json` (`.github/update-json.php`). The sites read `update.json` to see a new version, not GitHub's API, which allows only 60 requests an hour from one server; a git working copy is never offered updates. Sites with the plugin then get the update under Plugins and, once updated, the "What's new" window with the new Changelog entries. Add each version's changes to `readme.txt` before tagging.

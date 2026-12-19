@@ -3,7 +3,7 @@
  * Plugin Name:       WP Banner
  * Plugin URI:        https://github.com/Andrusi4ka/WP-Banner
  * Description:       Layered scenes that move as the page scrolls: a photo, a title and a cutout in front, for a sense of depth. A visual layer editor with desktop, tablet and phone previews; insert a scene with a shortcode or the WPBakery element.
- * Version:           1.6.0
+ * Version:           1.7.0
  * Requires at least: 6.0
  * Requires PHP:      7.4
  * Author:            Relevant AS
@@ -16,13 +16,14 @@
  */
 // "Update URI": updates come from this plugin's GitHub releases (wpbn_updates()), never from wordpress.org.
 defined('ABSPATH') || exit;
-define('WPBN_VERSION', '1.6.0');
+define('WPBN_VERSION', '1.7.0');
 define('WPBN_REPOSITORY', 'https://github.com/Andrusi4ka/WP-Banner/');
 define('WPBN_FILE', __FILE__);
 define('WPBN_DIR', plugin_dir_path(__FILE__));
 define('WPBN_URL', plugin_dir_url(__FILE__));
 // An asset's version: the plugin's plus the file's time, so browsers fetch it again when it changes.
 function wpbn_asset($file) { $time = @filemtime(WPBN_DIR . $file); return $time ? WPBN_VERSION . '.' . $time : WPBN_VERSION; }
+require_once WPBN_DIR . 'beacon/load.php';
 require_once WPBN_DIR . 'includes/class-wpbn-access.php';
 require_once WPBN_DIR . 'includes/class-wpbn-settings.php';
 require_once WPBN_DIR . 'includes/class-wpbn-gradient.php';
@@ -40,6 +41,8 @@ require_once WPBN_DIR . 'includes/class-wpbn-tools.php';
 require_once WPBN_DIR . 'includes/class-wpbn-block.php';
 require_once WPBN_DIR . 'includes/class-wpbn-shape.php';
 require_once WPBN_DIR . 'includes/class-wpbn-icons.php';
+// Reports to Relevant (beacon/README.md): never on the site's own pages.
+Relevant_Beacon_Loader::plugin('wp-banner', __FILE__, 'WP Banner', WPBN_Access::EDIT, 'Andrusi4ka/WP-Banner');
 add_action('init', function () {
     load_plugin_textdomain('wp-banner', false, dirname(plugin_basename(__FILE__)) . '/languages');
     register_post_type('wpbn_scene', array(
@@ -61,20 +64,23 @@ add_action('init', function () {
 });
 // The last 30 versions of a scene.
 add_filter('wp_wpbn_scene_revisions_to_keep', function () { return 30; });
+// Whether this copy is a git working copy (a ".git" folder in it): an update replaces the whole folder and would
+// wipe the work in progress, so such a copy is never offered updates.
+function wpbn_is_working_copy() { return (bool) apply_filters('wpbn_is_working_copy', file_exists(WPBN_DIR . '.git')); }
 /**
- * Updates from GitHub, as WP Swiper's: a release (tag "vX.Y.Z" with the wp-banner.zip built by
+ * Updates from GitHub: a release (tag "vX.Y.Z" with the wp-banner.zip and update.json made by
  * .github/workflows/release.yml) shows up under Plugins like any other update. The same library adds
- * "View details" (from readme.txt) and "Check for updates" under the plugin there.
+ * "View details" (from readme.txt) and "Check for updates" under the plugin there. Not for a git working copy.
+ * The site reads the release's update.json (.github/update-json.php), a plain file: GitHub's API allows 60 requests
+ * an hour from one server, too few for many sites with many plugins on it ("HTTP status code: 403").
  */
 function wpbn_updates() {
     $library = WPBN_DIR . 'vendor/plugin-update-checker/plugin-update-checker.php';
-    if ((!is_admin() && !wp_doing_cron()) || !file_exists($library)) { return; }
+    if ((!is_admin() && !wp_doing_cron()) || !file_exists($library) || wpbn_is_working_copy()) { return; }
     require_once $library;
-    $checker = YahnisElsts\PluginUpdateChecker\v5\PucFactory::buildUpdateChecker(WPBN_REPOSITORY, WPBN_FILE, 'wp-banner');
-    // The release's zip, which holds just the plugin (not the repository's dev files).
-    $checker->getVcsApi()->enableReleaseAssets('/wp-banner\.zip($|[?&#])/i');
-    // Without a release yet, the details come from main.
-    $checker->setBranch('main');
+    $checker = YahnisElsts\PluginUpdateChecker\v5\PucFactory::buildUpdateChecker(WPBN_REPOSITORY . 'releases/latest/download/update.json', WPBN_FILE, 'wp-banner');
+    // A file takes no questions: nothing about the site (its versions, its language) goes with the request.
+    $checker->addQueryArgFilter('__return_empty_array');
 }
 add_action('plugins_loaded', 'wpbn_updates');
 /**
